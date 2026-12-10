@@ -12,6 +12,85 @@ let tempLogoBase64 = '';
 let tempBannerDeskBase64 = '';
 let tempBannerMobBase64 = '';
 
+function normalizeProductVariants(value) {
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value); } catch (e) { value = []; }
+  }
+  return Array.isArray(value) ? value : [];
+}
+
+function normalizeProductGallery(value) {
+  if (typeof value === 'string' && value.trim().startsWith('[')) {
+    try { value = JSON.parse(value); } catch (e) { value = value.split(/[\n,]/); }
+  } else if (typeof value === 'string') {
+    value = value.split(/[\n,]/);
+  }
+  return Array.isArray(value)
+    ? [...new Set(value.map(url => String(url || '').trim()).filter(Boolean))]
+    : [];
+}
+
+function renderProductVariantsMatrix(sizes = [], colors = [], currentVariants = []) {
+  const container = document.getElementById('productVariantsMatrix');
+  if (!container) return;
+
+  const cleanSizes = sizes.map(value => String(value).trim()).filter(Boolean);
+  const cleanColors = colors.map(value => String(value).trim()).filter(Boolean);
+  const variantsByCombination = new Map(
+    normalizeProductVariants(currentVariants).map(variant => [
+      `${String(variant.tamanho || '').trim()}||${String(variant.cor || '').trim()}`,
+      variant
+    ])
+  );
+
+  if (!cleanSizes.length && !cleanColors.length) {
+    container.innerHTML = '<div style="font-size:0.78rem;color:#71717A;">Preencha tamanhos ou cores para gerar o estoque por variante.</div>';
+    return;
+  }
+
+  const rows = cleanSizes.length ? cleanSizes : [''];
+  const columns = cleanColors.length ? cleanColors : [''];
+  const hasColorHeader = cleanColors.length > 0;
+
+  container.innerHTML = rows.map(size => `
+    <div style="display:grid;grid-template-columns:110px repeat(${columns.length}, minmax(110px, 1fr));gap:8px;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:0.76rem;color:#18181B;">${size || 'Sem tamanho'}</strong>
+      ${columns.map(color => {
+        const key = `${size}||${color}`;
+        const variant = variantsByCombination.get(key) || {};
+        return `
+          <label style="font-size:0.72rem;color:#71717A;">
+            <span>${hasColorHeader ? color : 'Estoque'}</span>
+            <input type="number" min="0" step="1" class="admin-input variant-stock-input"
+              data-size="${size}" data-color="${color}" value="${Math.max(0, parseInt(variant.estoque, 10) || 0)}"
+              style="margin-top:4px;width:100%;">
+          </label>
+        `;
+      }).join('')}
+    </div>
+  `).join('');
+}
+
+function refreshProductVariantsMatrix() {
+  const sizesInput = document.getElementById('prodSizes');
+  const colorsInput = document.getElementById('prodColors');
+  const sizes = (sizesInput?.value || '').split(',').map(value => value.trim()).filter(Boolean);
+  const colors = (colorsInput?.value || '').split(',').map(value => value.trim()).filter(Boolean);
+  renderProductVariantsMatrix(sizes, colors, collectProductVariants());
+}
+
+function collectProductVariants() {
+  const variants = [];
+  document.querySelectorAll('.variant-stock-input').forEach(input => {
+    variants.push({
+      tamanho: input.dataset.size || '',
+      cor: input.dataset.color || '',
+      estoque: Math.max(0, parseInt(input.value, 10) || 0)
+    });
+  });
+  return variants;
+}
+
 function normalizeCategoryNames(value) {
   if (Array.isArray(value)) {
     return value.map(v => String(v || '').trim()).filter(Boolean);
@@ -33,6 +112,8 @@ function productMatchesCategory(product, targetName) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('prodSizes')?.addEventListener('input', refreshProductVariantsMatrix);
+  document.getElementById('prodColors')?.addEventListener('input', refreshProductVariantsMatrix);
   await loadAdminSettings();
   renderAdminTable();
   renderCategoriesUI();
@@ -253,6 +334,11 @@ function openAddProductModal() {
   document.getElementById('prodPrice').value = '';
   document.getElementById('prodDesc').value = '';
   document.getElementById('prodBadge').value = '';
+  document.getElementById('prodSku').value = '';
+  document.getElementById('prodStock').value = '';
+  document.getElementById('prodSizes').value = '';
+  document.getElementById('prodColors').value = '';
+  renderProductVariantsMatrix([], [], []);
   
   const chkCustom = document.getElementById('prodIsCustom');
   if (chkCustom) chkCustom.checked = false;
@@ -261,6 +347,7 @@ function openAddProductModal() {
   if (document.getElementById('prodCustomValue')) document.getElementById('prodCustomValue').value = '';
 
   if (document.getElementById('prodImageUrlInput')) document.getElementById('prodImageUrlInput').value = '';
+  if (document.getElementById('prodGalleryUrls')) document.getElementById('prodGalleryUrls').value = '';
   document.getElementById('adicionaisContainer').innerHTML = '';
   
   populateCategorySelect([]);
@@ -445,6 +532,11 @@ function editProductItem(id) {
   document.getElementById('prodPrice').value = parseFloat(item.preco || item.preco_grande || 0) || 0;
   document.getElementById('prodDesc').value = item.descricao || '';
   document.getElementById('prodBadge').value = item.badge || '';
+  document.getElementById('prodSku').value = item.sku || '';
+  document.getElementById('prodStock').value = Number.isFinite(Number(item.estoque)) ? item.estoque : '';
+  document.getElementById('prodSizes').value = Array.isArray(item.tamanhos) ? item.tamanhos.join(', ') : '';
+  document.getElementById('prodColors').value = Array.isArray(item.cores) ? item.cores.join(', ') : '';
+  renderProductVariantsMatrix(Array.isArray(item.tamanhos) ? item.tamanhos : [], Array.isArray(item.cores) ? item.cores : [], normalizeProductVariants(item.variantes));
 
   const isCustom = !!item.is_custom;
   const chkCustom = document.getElementById('prodIsCustom');
@@ -461,6 +553,10 @@ function editProductItem(id) {
   tempProductImgBase64 = item.img_url || '';
   if (document.getElementById('prodImageUrlInput')) {
     document.getElementById('prodImageUrlInput').value = (tempProductImgBase64.startsWith('http') ? tempProductImgBase64 : '');
+  }
+  if (document.getElementById('prodGalleryUrls')) {
+    document.getElementById('prodGalleryUrls').value = normalizeProductGallery(item.imagens || item.gallery_urls)
+      .filter(url => url !== (item.img_url || '')).join('\n');
   }
   const img = document.getElementById('prodFilePreview');
   const btnRem = document.getElementById('btnRemoveProdImg');
@@ -491,6 +587,11 @@ function duplicateProductItem(id) {
   document.getElementById('prodPrice').value = parseFloat(item.preco || item.preco_grande || 0) || 0;
   document.getElementById('prodDesc').value = item.descricao || '';
   document.getElementById('prodBadge').value = item.badge || '';
+  document.getElementById('prodSku').value = '';
+  document.getElementById('prodStock').value = Number.isFinite(Number(item.estoque)) ? item.estoque : '';
+  document.getElementById('prodSizes').value = Array.isArray(item.tamanhos) ? item.tamanhos.join(', ') : '';
+  document.getElementById('prodColors').value = Array.isArray(item.cores) ? item.cores.join(', ') : '';
+  renderProductVariantsMatrix(Array.isArray(item.tamanhos) ? item.tamanhos : [], Array.isArray(item.cores) ? item.cores : [], normalizeProductVariants(item.variantes));
 
   const catVal = item.categorias || item.categoria || [];
   populateCategorySelect(catVal);
@@ -498,6 +599,10 @@ function duplicateProductItem(id) {
   tempProductImgBase64 = item.img_url || '';
   if (document.getElementById('prodImageUrlInput')) {
     document.getElementById('prodImageUrlInput').value = (tempProductImgBase64.startsWith('http') ? tempProductImgBase64 : '');
+  }
+  if (document.getElementById('prodGalleryUrls')) {
+    document.getElementById('prodGalleryUrls').value = normalizeProductGallery(item.imagens || item.gallery_urls)
+      .filter(url => url !== (item.img_url || '')).join('\n');
   }
   const img = document.getElementById('prodFilePreview');
   const btnRem = document.getElementById('btnRemoveProdImg');
@@ -527,6 +632,11 @@ async function saveProductItem(event) {
   const price = parseFloat(document.getElementById('prodPrice').value) || 0;
   const desc = document.getElementById('prodDesc').value.trim();
   const badge = document.getElementById('prodBadge').value.trim();
+  const sku = document.getElementById('prodSku').value.trim();
+  const estoque = Math.max(0, parseInt(document.getElementById('prodStock').value, 10) || 0);
+  const tamanhos = document.getElementById('prodSizes').value.split(',').map(value => value.trim()).filter(Boolean);
+  const cores = document.getElementById('prodColors').value.split(',').map(value => value.trim()).filter(Boolean);
+  const variantes = collectProductVariants();
 
   if (!name) {
     showToast('Informe o nome do produto.', 'error');
@@ -562,6 +672,7 @@ async function saveProductItem(event) {
   const isCustom = document.getElementById('prodIsCustom') ? document.getElementById('prodIsCustom').checked : false;
   const customLabel = document.getElementById('prodCustomLabel') ? document.getElementById('prodCustomLabel').value.trim() : '';
   const customValue = document.getElementById('prodCustomValue') ? document.getElementById('prodCustomValue').value.trim() : '';
+  const galleryUrls = normalizeProductGallery(document.getElementById('prodGalleryUrls')?.value || []);
 
   const candidate = {
     id: editId || ('prod-' + Date.now()),
@@ -576,7 +687,13 @@ async function saveProductItem(event) {
     custom_label: customLabel,
     custom_value: customValue,
     img_url: imgFinal,
+    imagens: [imgFinal, ...galleryUrls].filter((url, index, list) => url && list.indexOf(url) === index),
     adicionais: adicionaisList,
+    sku,
+    estoque: variantes.length ? variantes.reduce((sum, variant) => sum + variant.estoque, 0) : estoque,
+    tamanhos,
+    cores,
+    variantes,
     status: 'ativo'
   };
 

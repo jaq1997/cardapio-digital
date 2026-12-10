@@ -1,7 +1,3 @@
-/* ==========================================================================
-   ADMIN ENGINE — PAINEL ADMINISTRATIVO (EVOLUX360 / WHITE-LABEL)
-   ========================================================================== */
-
 let currentBranding = {};
 let currentCategories = [];
 let currentProducts = [];

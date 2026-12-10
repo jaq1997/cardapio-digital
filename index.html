@@ -4,11 +4,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cardápio Digital — Faça seu Pedido Online</title>
+  <title>Vitrine Online — Faça seu Pedido no WhatsApp</title>
 
   <!-- META TAGS DE COMPARTILHAMENTO -->
-  <meta name="description" content="Cardápio digital e delivery direto via WhatsApp. Faça seu pedido online!">
-  <meta property="og:title" content="Cardápio Digital">
+  <meta name="description" content="Catálogo online e pedidos direto via WhatsApp. Faça seu pedido com praticidade!">
+  <meta property="og:title" content="Catálogo Online">
   <meta property="og:description" content="Faça seu pedido online com praticidade!">
   <meta property="og:type" content="website">
 
@@ -22,6 +22,7 @@
     (function() {
       try {
         var storeId = (new URLSearchParams(window.location.search).get('loja')) || localStorage.getItem('active_store_id') || 'default';
+        window.CURRENT_STORE_ID = storeId;
         var raw = localStorage.getItem('ptd_store_branding_' + storeId) || localStorage.getItem('ptd_store_branding');
         if (raw) {
           var cfg = JSON.parse(raw);
@@ -29,23 +30,12 @@
             document.documentElement.style.setProperty('--ph-red', cfg.primaryColor);
             document.documentElement.style.setProperty('--theme-primary', cfg.primaryColor);
           }
-          if (cfg.footerBgColor) {
-            document.documentElement.style.setProperty('--footer-bg', cfg.footerBgColor);
-          }
           if (cfg.btnTextColor) document.documentElement.style.setProperty('--ph-btn-text', cfg.btnTextColor);
           if (cfg.accentColor) document.documentElement.style.setProperty('--ph-accent', cfg.accentColor);
-          if (cfg.searchBgColor) document.documentElement.style.setProperty('--search-bg', cfg.searchBgColor);
-          if (cfg.headerBgColor) document.documentElement.style.setProperty('--header-bg', cfg.headerBgColor);
-          if (cfg.useDarkMode) document.body.classList.add('dark-mode');
-          if (cfg.searchBgColor) document.documentElement.style.setProperty('--search-bg', cfg.searchBgColor);
         }
       } catch(e) {}
     })();
   </script>
-  <style>
-    /* Evita flash (FOUC) ao carregar branding assíncrono */
-    body { opacity: 0; transition: opacity 0.22s ease; }
-  </style>
 </head>
 
 <body data-page="index">
@@ -59,6 +49,12 @@
 
   <!-- CATALOG SECTION -->
   <main class="ph-section-container" id="catalogSection">
+    
+    <!-- CATEGORIAS EM CARDS VISUAIS ESTILO PIZZA HUT -->
+    <div class="pizza-hut-categories-row" id="categoriesTabContainer">
+      <!-- Injetado via loja.js -->
+    </div>
+
     <div class="ph-section-title-row">
       <h2 class="ph-section-heading"><span id="catalogCategoryName">TODOS OS PRODUTOS</span></h2>
       <div style="font-size: 0.85rem; font-weight: 800; color: #777777;" id="itemCountDisplay">Carregando...</div>
@@ -86,7 +82,7 @@
         </div>
 
         <button class="ph-btn-red-lg" style="width: 100%; margin-top: 14px;" onclick="closeCoverageModal()">
-          ENTENDI, VER CARDÁPIO
+          ENTENDI, VER CATÁLOGO
         </button>
       </div>
     </div>
@@ -98,9 +94,10 @@
       <button class="modal-close-btn" onclick="closeProductModal()">✕</button>
       
       <div style="display: flex; flex-direction: column; gap: 16px;">
-        <div style="aspect-ratio: 1 / 1; width: 100%; max-width: 300px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #FAFAFC; display: flex; align-items: center; justify-content: center; border: 1px solid #E2E8F0;">
-          <img id="modalHeroBg" src="" alt="Produto" style="width: 100%; height: 100%; object-fit: cover;">
+        <div style="height: 180px; border-radius: 12px; overflow: hidden; background: #FAFAFC; display: flex; align-items: center; justify-content: center; border: 1px solid #E2E8F0; padding: 8px;">
+          <img id="modalHeroBg" src="" alt="Produto" style="max-height: 100%; max-width: 100%; object-fit: contain; border-radius: 8px;">
         </div>
+        <div id="modalProductGallery" style="display:flex;gap:8px;overflow-x:auto;"></div>
         
         <div>
           <h3 style="font-size: 1.3rem; font-weight: 800; color: var(--ph-black); font-family: var(--font-display);" id="modalProductTitle">Produto</h3>
@@ -111,7 +108,19 @@
         <!-- CAMPO DE OBSERVAÇÕES -->
         <div>
           <label style="font-size: 0.8rem; font-weight: 700; color: #444; margin-bottom: 6px; display: block;">Observações do Item:</label>
-          <textarea id="modalObsInput" class="modal-obs-textarea" placeholder="Ex: Tirar molho, bem passado, embalagem separada..." rows="2" style="width: 100%; border: 1px solid var(--ph-border); border-radius: 8px; padding: 10px; font-size: 0.86rem;"></textarea>
+          <textarea id="modalObsInput" class="modal-obs-textarea" placeholder="Ex: Preferência de tom, embalagem para presente, etc..." rows="2" style="width: 100%; border: 1px solid var(--ph-border); border-radius: 8px; padding: 10px; font-size: 0.86rem;"></textarea>
+        </div>
+
+        <div id="modalFashionVariationContainer" style="display:none; border: 1px solid var(--ph-border); border-radius: 8px; padding: 12px; background: #FAFAFC;">
+          <div id="modalSizesContainer" style="display:none;">
+            <label style="font-size: 0.8rem; font-weight: 700; color: #18181B; margin-bottom: 8px; display: block;">Tamanho:</label>
+            <div id="modalSizesList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+          </div>
+          <div id="modalColorsContainer" style="display:none; margin-top:12px;">
+            <label style="font-size: 0.8rem; font-weight: 700; color: #18181B; margin-bottom: 8px; display: block;">Cor:</label>
+            <div id="modalColorsList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+          </div>
+          <div id="modalStockInfo" style="margin-top:10px; font-size:0.78rem; color:#64748B;"></div>
         </div>
 
         <!-- ADICIONAIS DO PRODUTO (OPCIONAL) -->
@@ -164,7 +173,7 @@
             </div>
             <div>
               <label style="font-size: 0.72rem; font-weight: 800; color: #666; text-transform: uppercase;">Observações do Pedido (opcional):</label>
-              <input type="text" class="cep-input" id="inputOrderNotes" placeholder="Ex: Tirar a cebola, campainha com defeito..." style="width: 100%; font-size: 0.85rem;">
+              <input type="text" class="cep-input" id="inputOrderNotes" placeholder="Ex: Deixar na portaria, embalagem para presente..." style="width: 100%; font-size: 0.85rem;">
             </div>
           </div>
 
@@ -234,12 +243,12 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="config.js"></script>
-  <script src="supabase-client.js"></script>
-  <script src="db-service.js"></script>
-  <script src="dynamic-components.js"></script>
-  <script src="defaults.js"></script>
-  <script src="loja.js"></script>
+  <script src="config.js?v=2.0"></script>
+  <script src="supabase-client.js?v=2.0"></script>
+  <script src="db-service.js?v=2.0"></script>
+  <script src="dynamic-components.js?v=2.0"></script>
+  <script src="defaults.js?v=2.0"></script>
+  <script src="loja.js?v=2.0"></script>
 </body>
 
 </html>

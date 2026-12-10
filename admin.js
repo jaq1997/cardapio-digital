@@ -12,6 +12,85 @@ let tempLogoBase64 = '';
 let tempBannerDeskBase64 = '';
 let tempBannerMobBase64 = '';
 
+function normalizeProductVariants(value) {
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value); } catch (e) { value = []; }
+  }
+  return Array.isArray(value) ? value : [];
+}
+
+function normalizeProductGallery(value) {
+  if (typeof value === 'string' && value.trim().startsWith('[')) {
+    try { value = JSON.parse(value); } catch (e) { value = value.split(/[\n,]/); }
+  } else if (typeof value === 'string') {
+    value = value.split(/[\n,]/);
+  }
+  return Array.isArray(value)
+    ? [...new Set(value.map(url => String(url || '').trim()).filter(Boolean))]
+    : [];
+}
+
+function renderProductVariantsMatrix(sizes = [], colors = [], currentVariants = []) {
+  const container = document.getElementById('productVariantsMatrix');
+  if (!container) return;
+
+  const cleanSizes = sizes.map(value => String(value).trim()).filter(Boolean);
+  const cleanColors = colors.map(value => String(value).trim()).filter(Boolean);
+  const variantsByCombination = new Map(
+    normalizeProductVariants(currentVariants).map(variant => [
+      `${String(variant.tamanho || '').trim()}||${String(variant.cor || '').trim()}`,
+      variant
+    ])
+  );
+
+  if (!cleanSizes.length && !cleanColors.length) {
+    container.innerHTML = '<div style="font-size:0.78rem;color:#71717A;">Preencha tamanhos ou cores para gerar o estoque por variante.</div>';
+    return;
+  }
+
+  const rows = cleanSizes.length ? cleanSizes : [''];
+  const columns = cleanColors.length ? cleanColors : [''];
+  const hasColorHeader = cleanColors.length > 0;
+
+  container.innerHTML = rows.map(size => `
+    <div style="display:grid;grid-template-columns:110px repeat(${columns.length}, minmax(110px, 1fr));gap:8px;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:0.76rem;color:#18181B;">${size || 'Sem tamanho'}</strong>
+      ${columns.map(color => {
+        const key = `${size}||${color}`;
+        const variant = variantsByCombination.get(key) || {};
+        return `
+          <label style="font-size:0.72rem;color:#71717A;">
+            <span>${hasColorHeader ? color : 'Estoque'}</span>
+            <input type="number" min="0" step="1" class="admin-input variant-stock-input"
+              data-size="${size}" data-color="${color}" value="${Math.max(0, parseInt(variant.estoque, 10) || 0)}"
+              style="margin-top:4px;width:100%;">
+          </label>
+        `;
+      }).join('')}
+    </div>
+  `).join('');
+}
+
+function refreshProductVariantsMatrix() {
+  const sizesInput = document.getElementById('prodSizes');
+  const colorsInput = document.getElementById('prodColors');
+  const sizes = (sizesInput?.value || '').split(',').map(value => value.trim()).filter(Boolean);
+  const colors = (colorsInput?.value || '').split(',').map(value => value.trim()).filter(Boolean);
+  renderProductVariantsMatrix(sizes, colors, collectProductVariants());
+}
+
+function collectProductVariants() {
+  const variants = [];
+  document.querySelectorAll('.variant-stock-input').forEach(input => {
+    variants.push({
+      tamanho: input.dataset.size || '',
+      cor: input.dataset.color || '',
+      estoque: Math.max(0, parseInt(input.value, 10) || 0)
+    });
+  });
+  return variants;
+}
+
 function normalizeCategoryNames(value) {
   if (Array.isArray(value)) {
     return value.map(v => String(v || '').trim()).filter(Boolean);
@@ -33,6 +112,8 @@ function productMatchesCategory(product, targetName) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('prodSizes')?.addEventListener('input', refreshProductVariantsMatrix);
+  document.getElementById('prodColors')?.addEventListener('input', refreshProductVariantsMatrix);
   await loadAdminSettings();
   renderAdminTable();
   renderCategoriesUI();
@@ -61,32 +142,26 @@ async function loadAdminSettings() {
     if (getEl('cfgBtnTextColor')) getEl('cfgBtnTextColor').value = currentBranding.btnTextColor || '#FFFFFF';
     if (getEl('cfgAccentColor')) getEl('cfgAccentColor').value = currentBranding.accentColor || '#6344F5';
     if (getEl('cfgBadgeBgColor')) getEl('cfgBadgeBgColor').value = currentBranding.badgeBgColor || '#F1EEFE';
-    if (getEl('cfgSearchBgColor')) getEl('cfgSearchBgColor').value = currentBranding.searchBgColor || '#F3F4F6';
-    if (getEl('cfgHeaderBgColor')) getEl('cfgHeaderBgColor').value = currentBranding.headerBgColor || '#FFFFFF';
-    if (getEl('cfgUseDarkMode')) getEl('cfgUseDarkMode').checked = currentBranding.useDarkMode || false;
 
-    // Atualiza o link do botão Ver Cardápio Ao Vivo com o ID da loja logada
-    const btnView = getEl('btnViewLiveStore');
-    if (btnView) {
-      const activeId = (typeof CURRENT_STORE_ID !== 'undefined' ? CURRENT_STORE_ID : (localStorage.getItem('active_store_id') || 'default'));
-      btnView.href = `index.html?loja=${activeId}`;
-    }
-
-    // Exibe o e-mail do usuário logado na sidebar
-    if (getEl('adminUserEmailDisplay')) {
-      if (window.db && window.db.auth) {
-        window.db.auth.getSession().then(({ data }) => {
-          if (data && data.session && data.session.user && data.session.user.email) {
-            getEl('adminUserEmailDisplay').innerText = data.session.user.email;
-          } else {
-            getEl('adminUserEmailDisplay').innerText = 'Administrador';
+    // Exibe o e-mail do usuário logado na sidebar e atualiza o link do cardápio com o ID do usuário
+    if (window.db && window.db.auth) {
+      window.db.auth.getSession().then(({ data }) => {
+        if (data && data.session && data.session.user) {
+          const userStoreId = data.session.user.id;
+          localStorage.setItem('active_store_id', userStoreId);
+          const btnView = getEl('btnViewLiveStore');
+          if (btnView) btnView.href = `index.html?loja=${userStoreId}`;
+          if (getEl('adminUserEmailDisplay')) {
+            getEl('adminUserEmailDisplay').innerText = data.session.user.email || 'Administrador';
           }
-        }).catch(() => {
-          getEl('adminUserEmailDisplay').innerText = 'Administrador';
-        });
-      } else {
-        getEl('adminUserEmailDisplay').innerText = 'Administrador';
-      }
+        } else {
+          if (getEl('adminUserEmailDisplay')) getEl('adminUserEmailDisplay').innerText = 'Administrador';
+        }
+      }).catch(() => {
+        if (getEl('adminUserEmailDisplay')) getEl('adminUserEmailDisplay').innerText = 'Administrador';
+      });
+    } else {
+      if (getEl('adminUserEmailDisplay')) getEl('adminUserEmailDisplay').innerText = 'Administrador';
     }
 
     // Carrega pré-visualização da Logo existente
@@ -259,6 +334,11 @@ function openAddProductModal() {
   document.getElementById('prodPrice').value = '';
   document.getElementById('prodDesc').value = '';
   document.getElementById('prodBadge').value = '';
+  document.getElementById('prodSku').value = '';
+  document.getElementById('prodStock').value = '';
+  document.getElementById('prodSizes').value = '';
+  document.getElementById('prodColors').value = '';
+  renderProductVariantsMatrix([], [], []);
   
   const chkCustom = document.getElementById('prodIsCustom');
   if (chkCustom) chkCustom.checked = false;
@@ -267,6 +347,7 @@ function openAddProductModal() {
   if (document.getElementById('prodCustomValue')) document.getElementById('prodCustomValue').value = '';
 
   if (document.getElementById('prodImageUrlInput')) document.getElementById('prodImageUrlInput').value = '';
+  if (document.getElementById('prodGalleryUrls')) document.getElementById('prodGalleryUrls').value = '';
   document.getElementById('adicionaisContainer').innerHTML = '';
   
   populateCategorySelect([]);
@@ -311,23 +392,56 @@ function removeProductPhoto() {
   if (btnRem) btnRem.style.display = 'none';
 }
 
-/* UPLOAD E REMOÇÃO DE LOGO */
-function previewLogoFileUpload(input) {
-  if (input.files && input.files[0]) {
+function compressImageFile(file, maxWidth = 1200, maxHeight = 800, quality = 0.82) {
+  return new Promise((resolve) => {
     const reader = new FileReader();
-    reader.onload = function(e) {
-      tempLogoBase64 = e.target.result;
-      const img = document.getElementById('logoFilePreview');
-      const btnRem = document.getElementById('btnRemoveLogo');
-      if (img) { img.src = tempLogoBase64; img.style.display = 'block'; }
-      if (btnRem) btnRem.style.display = 'inline-flex';
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        if (height > maxHeight) {
+          width = Math.round((width * maxHeight) / height);
+          height = maxHeight;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        resolve(canvas.toDataURL(mime, quality));
+      };
+      img.src = e.target.result;
     };
-    reader.readAsDataURL(input.files[0]);
+    reader.readAsDataURL(file);
+  });
+}
+
+let isLogoExplicitlyRemoved = false;
+let isBannerDeskExplicitlyRemoved = false;
+let isBannerMobExplicitlyRemoved = false;
+
+/* UPLOAD E REMOÇÃO DE LOGO */
+async function previewLogoFileUpload(input) {
+  if (input.files && input.files[0]) {
+    isLogoExplicitlyRemoved = false;
+    tempLogoBase64 = await compressImageFile(input.files[0], 500, 500, 0.9);
+    const img = document.getElementById('logoFilePreview');
+    const btnRem = document.getElementById('btnRemoveLogo');
+    if (img) { img.src = tempLogoBase64; img.style.display = 'block'; }
+    if (btnRem) btnRem.style.display = 'inline-flex';
   }
 }
 
 function removeLogo() {
   tempLogoBase64 = '';
+  isLogoExplicitlyRemoved = true;
+  if (currentBranding) currentBranding.logoUrl = '';
   const fileInput = document.getElementById('cfgLogoFile');
   const img = document.getElementById('logoFilePreview');
   const btnRem = document.getElementById('btnRemoveLogo');
@@ -337,22 +451,21 @@ function removeLogo() {
 }
 
 /* UPLOAD E REMOÇÃO DE BANNERS */
-function previewBannerDeskUpload(input) {
+async function previewBannerDeskUpload(input) {
   if (input.files && input.files[0]) {
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      tempBannerDeskBase64 = e.target.result;
-      const img = document.getElementById('bannerDeskPreview');
-      const btnRem = document.getElementById('btnRemoveBannerDesk');
-      if (img) { img.src = tempBannerDeskBase64; img.style.display = 'block'; }
-      if (btnRem) btnRem.style.display = 'inline-flex';
-    };
-    reader.readAsDataURL(input.files[0]);
+    isBannerDeskExplicitlyRemoved = false;
+    tempBannerDeskBase64 = await compressImageFile(input.files[0], 1200, 600, 0.82);
+    const img = document.getElementById('bannerDeskPreview');
+    const btnRem = document.getElementById('btnRemoveBannerDesk');
+    if (img) { img.src = tempBannerDeskBase64; img.style.display = 'block'; }
+    if (btnRem) btnRem.style.display = 'inline-flex';
   }
 }
 
 function removeBannerDesk() {
   tempBannerDeskBase64 = '';
+  isBannerDeskExplicitlyRemoved = true;
+  if (currentBranding) currentBranding.bannerDeskUrl = '';
   const fileInput = document.getElementById('cfgBannerDeskFile');
   const img = document.getElementById('bannerDeskPreview');
   const btnRem = document.getElementById('btnRemoveBannerDesk');
@@ -361,18 +474,27 @@ function removeBannerDesk() {
   if (btnRem) btnRem.style.display = 'none';
 }
 
-function previewBannerMobUpload(input) {
+async function previewBannerMobUpload(input) {
   if (input.files && input.files[0]) {
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      tempBannerMobBase64 = e.target.result;
-      const img = document.getElementById('bannerMobPreview');
-      const btnRem = document.getElementById('btnRemoveBannerMob');
-      if (img) { img.src = tempBannerMobBase64; img.style.display = 'block'; }
-      if (btnRem) btnRem.style.display = 'inline-flex';
-    };
-    reader.readAsDataURL(input.files[0]);
+    isBannerMobExplicitlyRemoved = false;
+    tempBannerMobBase64 = await compressImageFile(input.files[0], 800, 800, 0.82);
+    const img = document.getElementById('bannerMobPreview');
+    const btnRem = document.getElementById('btnRemoveBannerMob');
+    if (img) { img.src = tempBannerMobBase64; img.style.display = 'block'; }
+    if (btnRem) btnRem.style.display = 'inline-flex';
   }
+}
+
+function removeBannerMob() {
+  tempBannerMobBase64 = '';
+  isBannerMobExplicitlyRemoved = true;
+  if (currentBranding) currentBranding.bannerMobUrl = '';
+  const fileInput = document.getElementById('cfgBannerMobFile');
+  const img = document.getElementById('bannerMobPreview');
+  const btnRem = document.getElementById('btnRemoveBannerMob');
+  if (fileInput) fileInput.value = '';
+  if (img) { img.src = ''; img.style.display = 'none'; }
+  if (btnRem) btnRem.style.display = 'none';
 }
 
 function removeBannerMob() {
@@ -394,10 +516,7 @@ function addAdicionalInputRow(nome = '', preco = '') {
   div.style.cssText = 'display: flex; gap: 8px; margin-bottom: 8px; align-items: center;';
   div.innerHTML = `
     <input type="text" class="admin-input adic-nome" placeholder="Nome do opcional (ex: Queijo Extra)" value="${nome}" style="flex: 2;">
-    <div class="input-icon-field" style="flex: 1;">
-      <span class="icon-input"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.89 8.82 10a2 2 0 0 1 2.83 0l6.47 6.47"/><circle cx="8.5" cy="8.5" r="1.5"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg></span>
-      <input type="number" step="0.50" class="admin-input adic-preco" placeholder="Valor" value="${preco}" style="width: 100;">
-    </div>
+    <input type="number" step="0.50" class="admin-input adic-preco" placeholder="Preço R$" value="${preco}" style="flex: 1;">
     <button type="button" class="btn-admin btn-admin-danger" onclick="this.parentElement.remove()" style="padding: 6px 10px;">✕</button>
   `;
   container.appendChild(div);
@@ -413,6 +532,11 @@ function editProductItem(id) {
   document.getElementById('prodPrice').value = parseFloat(item.preco || item.preco_grande || 0) || 0;
   document.getElementById('prodDesc').value = item.descricao || '';
   document.getElementById('prodBadge').value = item.badge || '';
+  document.getElementById('prodSku').value = item.sku || '';
+  document.getElementById('prodStock').value = Number.isFinite(Number(item.estoque)) ? item.estoque : '';
+  document.getElementById('prodSizes').value = Array.isArray(item.tamanhos) ? item.tamanhos.join(', ') : '';
+  document.getElementById('prodColors').value = Array.isArray(item.cores) ? item.cores.join(', ') : '';
+  renderProductVariantsMatrix(Array.isArray(item.tamanhos) ? item.tamanhos : [], Array.isArray(item.cores) ? item.cores : [], normalizeProductVariants(item.variantes));
 
   const isCustom = !!item.is_custom;
   const chkCustom = document.getElementById('prodIsCustom');
@@ -429,6 +553,10 @@ function editProductItem(id) {
   tempProductImgBase64 = item.img_url || '';
   if (document.getElementById('prodImageUrlInput')) {
     document.getElementById('prodImageUrlInput').value = (tempProductImgBase64.startsWith('http') ? tempProductImgBase64 : '');
+  }
+  if (document.getElementById('prodGalleryUrls')) {
+    document.getElementById('prodGalleryUrls').value = normalizeProductGallery(item.imagens || item.gallery_urls)
+      .filter(url => url !== (item.img_url || '')).join('\n');
   }
   const img = document.getElementById('prodFilePreview');
   const btnRem = document.getElementById('btnRemoveProdImg');
@@ -459,6 +587,11 @@ function duplicateProductItem(id) {
   document.getElementById('prodPrice').value = parseFloat(item.preco || item.preco_grande || 0) || 0;
   document.getElementById('prodDesc').value = item.descricao || '';
   document.getElementById('prodBadge').value = item.badge || '';
+  document.getElementById('prodSku').value = '';
+  document.getElementById('prodStock').value = Number.isFinite(Number(item.estoque)) ? item.estoque : '';
+  document.getElementById('prodSizes').value = Array.isArray(item.tamanhos) ? item.tamanhos.join(', ') : '';
+  document.getElementById('prodColors').value = Array.isArray(item.cores) ? item.cores.join(', ') : '';
+  renderProductVariantsMatrix(Array.isArray(item.tamanhos) ? item.tamanhos : [], Array.isArray(item.cores) ? item.cores : [], normalizeProductVariants(item.variantes));
 
   const catVal = item.categorias || item.categoria || [];
   populateCategorySelect(catVal);
@@ -466,6 +599,10 @@ function duplicateProductItem(id) {
   tempProductImgBase64 = item.img_url || '';
   if (document.getElementById('prodImageUrlInput')) {
     document.getElementById('prodImageUrlInput').value = (tempProductImgBase64.startsWith('http') ? tempProductImgBase64 : '');
+  }
+  if (document.getElementById('prodGalleryUrls')) {
+    document.getElementById('prodGalleryUrls').value = normalizeProductGallery(item.imagens || item.gallery_urls)
+      .filter(url => url !== (item.img_url || '')).join('\n');
   }
   const img = document.getElementById('prodFilePreview');
   const btnRem = document.getElementById('btnRemoveProdImg');
@@ -495,6 +632,11 @@ async function saveProductItem(event) {
   const price = parseFloat(document.getElementById('prodPrice').value) || 0;
   const desc = document.getElementById('prodDesc').value.trim();
   const badge = document.getElementById('prodBadge').value.trim();
+  const sku = document.getElementById('prodSku').value.trim();
+  const estoque = Math.max(0, parseInt(document.getElementById('prodStock').value, 10) || 0);
+  const tamanhos = document.getElementById('prodSizes').value.split(',').map(value => value.trim()).filter(Boolean);
+  const cores = document.getElementById('prodColors').value.split(',').map(value => value.trim()).filter(Boolean);
+  const variantes = collectProductVariants();
 
   if (!name) {
     showToast('Informe o nome do produto.', 'error');
@@ -530,6 +672,7 @@ async function saveProductItem(event) {
   const isCustom = document.getElementById('prodIsCustom') ? document.getElementById('prodIsCustom').checked : false;
   const customLabel = document.getElementById('prodCustomLabel') ? document.getElementById('prodCustomLabel').value.trim() : '';
   const customValue = document.getElementById('prodCustomValue') ? document.getElementById('prodCustomValue').value.trim() : '';
+  const galleryUrls = normalizeProductGallery(document.getElementById('prodGalleryUrls')?.value || []);
 
   const candidate = {
     id: editId || ('prod-' + Date.now()),
@@ -544,7 +687,13 @@ async function saveProductItem(event) {
     custom_label: customLabel,
     custom_value: customValue,
     img_url: imgFinal,
+    imagens: [imgFinal, ...galleryUrls].filter((url, index, list) => url && list.indexOf(url) === index),
     adicionais: adicionaisList,
+    sku,
+    estoque: variantes.length ? variantes.reduce((sum, variant) => sum + variant.estoque, 0) : estoque,
+    tamanhos,
+    cores,
+    variantes,
     status: 'ativo'
   };
 
@@ -946,12 +1095,9 @@ async function saveBrandingConfig(event) {
     btnTextColor: document.getElementById('cfgBtnTextColor').value,
     accentColor: document.getElementById('cfgAccentColor').value,
     badgeBgColor: document.getElementById('cfgBadgeBgColor').value,
-    searchBgColor: document.getElementById('cfgSearchBgColor').value,
-    headerBgColor: document.getElementById('cfgHeaderBgColor') ? document.getElementById('cfgHeaderBgColor').value : currentBranding.headerBgColor,
-    useDarkMode: document.getElementById('cfgUseDarkMode') ? document.getElementById('cfgUseDarkMode').checked : currentBranding.useDarkMode,
-    logoUrl: tempLogoBase64 || currentBranding.logoUrl || '',
-    bannerDeskUrl: tempBannerDeskBase64 || currentBranding.bannerDeskUrl || '',
-    bannerMobUrl: tempBannerMobBase64 || currentBranding.bannerMobUrl || ''
+    logoUrl: isLogoExplicitlyRemoved ? '' : (tempLogoBase64 || currentBranding.logoUrl || ''),
+    bannerDeskUrl: isBannerDeskExplicitlyRemoved ? '' : (tempBannerDeskBase64 || currentBranding.bannerDeskUrl || ''),
+    bannerMobUrl: isBannerMobExplicitlyRemoved ? '' : (tempBannerMobBase64 || currentBranding.bannerMobUrl || '')
   };
 
   await DbService.saveBranding(currentBranding);
