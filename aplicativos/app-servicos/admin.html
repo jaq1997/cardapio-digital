@@ -11,8 +11,8 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="admin.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="config.js"></script>
-  <script src="supabase-client.js"></script>
+  <script src="../app-alimentacao/config.js"></script>
+  <script src="../app-alimentacao/supabase-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
 
@@ -40,7 +40,7 @@
         </div>
         <div>
           <div style="font-weight: 800; font-size: 0.95rem; color: #18181B;" id="adminStoreTitleDisplay">Minha Loja</div>
-          <div style="font-size: 0.75rem; color: #71717A;">Painel do Cardápio</div>
+          <div style="font-size: 0.75rem; color: #71717A;">Painel do Catálogo</div>
         </div>
       </div>
 
@@ -72,7 +72,7 @@
         </div>
 
         <a href="index.html" id="btnViewLiveStore" target="_blank" class="btn-admin btn-admin-primary" style="text-decoration: none; justify-content: center; width: 100%;">
-          <span>Ver Cardápio</span>
+          <span>Ver Catálogo</span>
         </a>
         <button class="btn-admin" onclick="AUTH.logout()" style="width: 100%; justify-content: center; background: #FEF2F2; color: #EF4444; border: 1px solid #FCA5A5;">
           <span>Sair da Conta</span>
@@ -86,7 +86,7 @@
     <!-- TAB 0: DASHBOARD / VISÃO GERAL -->
     <div id="tabContentDashboard">
       <div style="margin-bottom: 24px;">
-        <h2 style="font-size: 1.3rem; font-weight: 800; color: #18181B; margin-bottom: 4px;">Visão Geral do Cardápio</h2>
+        <h2 style="font-size: 1.3rem; font-weight: 800; color: #18181B; margin-bottom: 4px;">Visão Geral do Catálogo</h2>
         <p style="font-size: 0.85rem; color: #71717A;">Resumo operacional e atalhos rápidos da sua loja.</p>
       </div>
 
@@ -334,7 +334,7 @@
 
           <!-- BLOCO 3: CORES DA MARCA (NUVEMSHOP STYLE) -->
           <div class="config-card">
-            <h3 style="font-size: 1rem; font-weight: 800; color: #0F172A; margin-bottom: 16px; border-bottom: 1px solid #F1F5F9; padding-bottom: 8px;">3. Cores da Marca no Cardápio</h3>
+            <h3 style="font-size: 1rem; font-weight: 800; color: #0F172A; margin-bottom: 16px; border-bottom: 1px solid #F1F5F9; padding-bottom: 8px;">3. Cores da Marca no Catálogo</h3>
             
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
               <div>
@@ -398,7 +398,7 @@
 
         <div>
           <label class="admin-label">Nome do Produto:</label>
-          <input type="text" id="prodName" class="admin-input" placeholder="Ex: Pizza Pepperoni Especial, Marmita de Strogonoff..." required>
+          <input type="text" id="prodName" class="admin-input" placeholder="Ex: Vestido Midi Floral, Camiseta Oversized, Calça Jeans..." required>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
@@ -436,7 +436,7 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
           <div>
             <label class="admin-label">Selo / Destaque (Opcional):</label>
-            <input type="text" id="prodBadge" class="admin-input" placeholder="Ex: Mais Pedida, Promoção, Especialidade...">
+            <input type="text" id="prodBadge" class="admin-input" placeholder="Ex: Lançamento, Mais Vendido, Black Friday...">
           </div>
           <div>
             <label class="admin-label">Foto do Produto (.PNG ou .JPG):</label>
@@ -457,12 +457,42 @@
             <div style="margin-top: 6px;">
               <input type="url" id="prodImageUrlInput" class="admin-input" placeholder="OU Cole o link/URL da imagem (http...)" style="font-size: 0.78rem;" oninput="if(this.value.trim()){ tempProductImgBase64 = this.value.trim(); const img = document.getElementById('prodFilePreview'); if(img){ img.src=this.value.trim(); img.style.display='block'; } }">
             </div>
+            <div style="margin-top: 8px;">
+              <label class="admin-label">Fotos adicionais (uma URL por linha):</label>
+              <textarea id="prodGalleryUrls" class="admin-input" rows="3" placeholder="https://...&#10;https://..."></textarea>
+            </div>
           </div>
         </div>
 
         <div>
           <label class="admin-label">Descrição dos Ingredientes / Detalhes:</label>
-          <textarea id="prodDesc" class="admin-input" rows="2" placeholder="Descreva os ingredientes ou detalhes do produto..."></textarea>
+          <textarea id="prodDesc" class="admin-input" rows="2" placeholder="Descreva os detalhes, tecido ou especificações da peça..."></textarea>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+          <div>
+            <label class="admin-label">SKU / Código:</label>
+            <input type="text" id="prodSku" class="admin-input" placeholder="Ex: CAM-001">
+          </div>
+          <div>
+            <label class="admin-label">Estoque geral (sem variantes):</label>
+            <input type="number" id="prodStock" class="admin-input" min="0" step="1" placeholder="0">
+          </div>
+          <div>
+            <label class="admin-label">Tamanhos (separados por vírgula):</label>
+            <input type="text" id="prodSizes" class="admin-input" placeholder="P, M, G, GG">
+          </div>
+        </div>
+
+        <div>
+          <label class="admin-label">Cores disponíveis (separadas por vírgula):</label>
+          <input type="text" id="prodColors" class="admin-input" placeholder="Preto, Branco, Azul">
+        </div>
+
+        <div id="productVariantsContainer" style="border: 1px solid #E4E4E7; border-radius: 8px; padding: 14px; background: #FAFAFC;">
+          <div style="font-size: 0.82rem; font-weight: 800; color: #18181B; margin-bottom: 4px;">Estoque por tamanho e cor</div>
+          <div style="font-size: 0.72rem; color: #71717A; margin-bottom: 10px;">Use esta matriz quando o produto tiver variantes. Informe o estoque de cada combinação.</div>
+          <div id="productVariantsMatrix"></div>
         </div>
 
         <!-- SEÇÃO DE ADICIONAIS DO PRODUTO (NOME + PREÇO) -->

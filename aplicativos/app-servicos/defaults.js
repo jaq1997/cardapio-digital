@@ -37,9 +37,9 @@ const defaultDeliveryZones = [
 ];
 
 const defaultCategories = [
-  { id: "destaques", name: "Destaques" },
-  { id: "pratos", name: "Pratos" },
-  { id: "bebidas", name: "Bebidas" }
+  { id: "novidades", name: "Novidades" },
+  { id: "vestuario", name: "Vestuário" },
+  { id: "acessorios", name: "Acessórios" }
 ];
 
 const PLACEHOLDER_PRODUCT_IMG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 24 24' fill='%23F4F4F6' stroke='%23CCCCCC' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='18' height='18' rx='3' ry='3'/><circle cx='8.5' cy='8.5' r='1.5'/><polyline points='21 15 16 10 5 21'/></svg>";
