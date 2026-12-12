@@ -5,15 +5,7 @@
 -- ANTES DE RODAR: troque SEU_STORE_ID (aparece uma vez, logo abaixo)
 -- pelo id da loja dela (o auth.uid do login dela no Supabase).
 --
--- PENDÊNCIAS (confirmar com ela):
---   • Preço da "Escolha de Caminhos" e da "Limpeza Espiritual de Mágoas"
---     → cadastradas como INATIVAS (não aparecem no site) até ter preço;
---       depois é só pôr o preço e ativar no admin
---   • As artes de Abertura de Caminhos (R$117) e Atrai Clientes (R$287)
---     mostram o preço antigo; no site vale o preço novo (R$137 e R$357)
---
--- Imagens: img_url fica vazio; depois de subir as artes no R2/Storage,
--- é só colar a URL de cada uma (os nomes de arquivo batem com o "slug").
+-- As imagens podem ser cadastradas posteriormente.
 -- ==========================================================================
 
 DO $$
@@ -50,7 +42,7 @@ BEGIN
      60, 60, 'agenda', 4, 'ativo'),
     (v_store || '-escolha-de-caminhos', v_store, 'Escolha de Caminhos', v_store || '-tarot',
      'Tiragem de 8 cartas para comparar duas opções: o que favorece, o que precisa melhorar, a perspectiva e o conselho de cada caminho.',
-     0, 60, 'agenda', 5, 'inativo'),
+     60, 60, 'agenda', 5, 'ativo'),
 
     -- ---------- TIRAGENS: EXU & POMBA GIRA (agenda) ----------
     (v_store || '-recados-da-pomba-gira', v_store, 'Recados da Pomba Gira', v_store || '-exu-pomba',
@@ -99,7 +91,7 @@ BEGIN
      297, 60, 'whatsapp', 19, 'ativo'),
     (v_store || '-limpeza-de-magoas', v_store, 'Limpeza Espiritual de Mágoas', v_store || '-trabalhos',
      'Para quem carrega mágoas, ressentimentos e decepções: trabalha o desapego, o perdão e traz mais leveza ao coração.',
-     0, 60, 'whatsapp', 20, 'inativo'),
+     197, 60, 'whatsapp', 20, 'ativo'),
     (v_store || '-quebra-e-devolucao', v_store, 'Quebra e Devolução ao Remetente', v_store || '-trabalhos',
      'Ritual para desfazer e devolver demandas, invejas e energias negativas à origem, com limpeza dos caminhos e proteção.',
      267, 60, 'whatsapp', 21, 'ativo'),

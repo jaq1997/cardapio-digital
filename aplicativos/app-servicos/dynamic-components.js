@@ -12,31 +12,16 @@ const SHARED_COMPONENTS = {
             </button>
 
             <a href="index.html" class="ph-brand-logo" id="headerBrandLogo">
-                <div class="ph-logo-badge">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2L2 7l10 15 10-15-10-5z"></path>
-                        <path d="M12 22V12"></path>
-                    </svg>
-                </div>
+                <span class="ph-logo-text" id="headerLogoText"></span>
             </a>
 
             <div class="ph-search-wrap">
                 <svg class="ph-search-icon-svg" width="16" height="16" viewBox="0 0 24 24">
                     <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
                 </svg>
-                <input type="text" class="ph-search-input" id="globalSearchInput" placeholder="Buscar no cardápio..." oninput="handleSearch(this.value)">
+                <input type="text" class="ph-search-input" id="globalSearchInput" placeholder="Buscar serviço..." oninput="handleSearch(this.value)">
             </div>
             
-            <div class="ph-nav-right">
-                <button class="ph-cart-btn" onclick="openCartModal()" aria-label="Ver Carrinho">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="9" cy="21" r="1"></circle>
-                        <circle cx="20" cy="21" r="1"></circle>
-                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                    </svg>
-                    <span class="ph-cart-badge" id="cartCountBadge">0</span>
-                </button>
-            </div>
         </nav>
     `,
     drawer: `
@@ -48,13 +33,13 @@ const SHARED_COMPONENTS = {
             </div>
             
             <div style="margin-bottom: 14px;">
-                <input type="text" class="ph-search-input" style="width: 100%;" placeholder="Buscar no cardápio..." oninput="handleSearch(this.value)">
+                <input type="text" class="ph-search-input" style="width: 100%;" placeholder="Buscar serviço..." oninput="handleSearch(this.value)">
             </div>
 
             <div class="drawer-cat-list" id="drawerCategoryListContainer">
-                <div style="font-size: 0.75rem; font-weight: 700; color: #64748B; margin-bottom: 8px; text-transform: uppercase;">CARDÁPIO PRINCIPAL</div>
+                <div style="font-size: 0.75rem; font-weight: 700; color: var(--gold); margin-bottom: 8px; text-transform: uppercase;">SERVIÇOS</div>
                 <div id="drawerCategoriesList">
-                    <button class="drawer-cat-item active" onclick="selectDrawerCategory('todos')">TODOS OS PRODUTOS</button>
+                    <button class="drawer-cat-item active" onclick="selectDrawerCategory('todos')">TODOS OS SERVIÇOS</button>
                 </div>
             </div>
         </div>
@@ -63,63 +48,39 @@ const SHARED_COMPONENTS = {
         const num = (typeof WPP_NUMERO !== 'undefined' && WPP_NUMERO) ? WPP_NUMERO : '';
         const cleanNum = String(num).replace(/\D/g, '');
         return `
-            <a href="https://wa.me/${cleanNum}" target="_blank" class="ph-wpp-float" id="floatWppBtn" aria-label="Fazer pedido no WhatsApp">
+            <a href="https://wa.me/${cleanNum}" target="_blank" class="ph-wpp-float" id="floatWppBtn" aria-label="Falar no WhatsApp">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984 0 1.764.459 3.485 1.332 5.001l-1.415 5.166 5.289-1.385c1.464.798 3.116 1.218 4.783 1.219h.004c5.505 0 9.988-4.478 9.989-9.984 0-2.667-1.038-5.174-2.926-7.062a9.923 9.923 0 0 0-7.066-2.939zm5.952 14.502c-.251.706-1.458 1.348-2.022 1.433-.518.078-1.196.111-3.447-.818-2.879-1.189-4.735-4.116-4.879-4.307-.143-.191-1.168-1.554-1.168-2.964 0-1.41.741-2.104 1.004-2.387.263-.283.573-.354.765-.354.192 0 .383.003.548.01.175.008.411-.067.643.489.239.574.814 1.986.886 2.13.072.144.119.311.024.499-.096.188-.144.306-.287.474-.143.167-.301.373-.43.501-.143.143-.293.299-.126.586.167.287.74 1.22 1.587 1.975 1.09.972 2.008 1.274 2.295 1.417.287.143.454.119.622-.072.167-.191.718-.838.91-1.125.191-.287.383-.239.646-.143.263.096 1.674.79 1.961.933.287.143.479.215.55.335.072.12.072.694-.179 1.401z"/>
                 </svg>
             </a>
         `;
     },
-    mobileBar: `
-        <div class="mobile-sticky-bar">
-            <button class="ph-btn-red-lg" style="width: 100%; font-size: 0.9rem;" onclick="openCartModal()">
-                <span>VER CARRINHO</span>
-            </button>
-        </div>
-    `,
     footer: `
-        <footer class="ph-footer" style="background: #18181B; color: #FFF; padding: 40px 24px 28px; margin-top: 60px; border-top: 1px solid #27272A;">
+        <footer class="ph-footer" style="background: var(--surface); color: var(--gold); padding: 40px 24px 28px; margin-top: 60px; border-top: 1px solid var(--line);">
             <div class="ph-footer-inner" style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px;">
                 <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 20px; width: 100%;">
                     <div>
                         <div style="font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; margin-bottom: 6px;" id="footerStoreTitle">MINHA LOJA</div>
-                        <p style="font-size: 0.84rem; color: #A1A1AA; margin-bottom: 10px;" id="footerStoreSub">Cardápio Digital & Delivery Direto via WhatsApp</p>
-                        <div class="footer-info-item" id="footerAddressBox" style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #D4D4D8; margin-top: 6px;">
+                        <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 10px;" id="footerStoreSub">Atendimento online com agendamento</p>
+                        <div class="footer-info-item" id="footerAddressBox" style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); margin-top: 6px;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                            <span id="footerAddressText">Atendimento online com entrega no seu endereço</span>
+                            <span id="footerAddressText">Atendimento online</span>
                         </div>
-                        <div class="footer-info-item" id="footerHoursBox" style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #D4D4D8; margin-top: 4px;">
+                        <div class="footer-info-item" id="footerHoursBox" style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); margin-top: 4px;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                            <span id="footerHoursText">Segunda a Domingo — Faça seu pedido online</span>
+                            <span id="footerHoursText">Consulte os horários disponíveis na agenda</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- CRÉDITOS CENTRALIZADOS NA PARTE INFERIOR DO FOOTER -->
-                <div style="border-top: 1px solid #27272A; padding-top: 20px; text-align: center; font-size: 0.8rem; color: #71717A; width: 100%;">
-                    &copy; 2026 Todos os direitos reservados • Criado e Desenvolvido por <a href="https://evolux360.vercel.app/" target="_blank" rel="noopener" style="color: #A1A1AA; text-decoration: underline; font-weight: 600;">Evolux360</a>
+                <div style="border-top: 1px solid var(--line); padding-top: 20px; text-align: center; font-size: 0.8rem; color: var(--muted); width: 100%;">
+                    &copy; 2026 Todos os direitos reservados • Criado e Desenvolvido por <a href="https://evolux360.vercel.app/" target="_blank" rel="noopener" style="color: var(--muted); text-decoration: underline; font-weight: 600;">Evolux360</a>
                 </div>
             </div>
         </footer>
     `
 };
-
-function toggleMobileDrawer(open) {
-    const overlay = document.getElementById('drawerOverlay');
-    const card = document.getElementById('drawerCard');
-    if (open) {
-        overlay.classList.add('active');
-        card.classList.add('active');
-    } else {
-        overlay.classList.remove('active');
-        card.classList.remove('active');
-    }
-}
-
-function selectDrawerCategory(catName) {
-    filterCategory(catName, null);
-    toggleMobileDrawer(false);
-}
 
 function applyBrandingToUI() {
     const savedBranding = localStorage.getItem('ptd_store_branding');
@@ -128,24 +89,10 @@ function applyBrandingToUI() {
     try {
         const cfg = JSON.parse(savedBranding);
 
-        if (cfg.primaryColor) {
-            document.documentElement.style.setProperty('--ph-red', cfg.primaryColor);
-        }
-        if (cfg.darkColor) {
-            document.documentElement.style.setProperty('--ph-red-dark', cfg.darkColor);
-        }
-
         if (cfg.storeName) {
             const name = cfg.storeName.trim();
             const textEl = document.getElementById('headerLogoText');
-            if (textEl) {
-                const words = name.split(' ');
-                if (words.length > 1) {
-                    textEl.innerHTML = `${words[0]} <span>${words.slice(1).join(' ')}</span>`;
-                } else {
-                    textEl.innerText = name;
-                }
-            }
+            if (textEl) textEl.textContent = name;
             const drawerTitle = document.getElementById('drawerStoreTitle');
             if (drawerTitle) drawerTitle.innerText = name.toUpperCase();
 
@@ -154,8 +101,6 @@ function applyBrandingToUI() {
         }
 
         if (cfg.storeSub) {
-            const subEl = document.getElementById('headerLogoSub');
-            if (subEl) subEl.innerText = cfg.storeSub.toUpperCase();
             const footerSub = document.getElementById('footerStoreSub');
             if (footerSub) footerSub.innerText = cfg.storeSub;
         }
@@ -170,26 +115,14 @@ function applyBrandingToUI() {
             if (hoursEl) hoursEl.innerText = cfg.storeHours;
         }
 
-        // SE SUBIU LOGO EM IMAGEM (.PNG / .JPG), SUBSTITUI PELO LOGO DA IMAGEM E ATUALIZA FAVICON DA ABA
-        const badge = document.querySelector('.ph-logo-badge');
-        if (badge) {
-            if (cfg.logoUrl) {
-                badge.classList.add('has-custom-logo');
-                badge.innerHTML = `<img src="${cfg.logoUrl}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 6px;" alt="${cfg.storeName || 'Logo'}">`;
-            } else {
-                badge.classList.remove('has-custom-logo');
-                badge.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 15 10-15-10-5z"></path><path d="M12 22V12"></path></svg>`;
-            }
-        }
-
         if (cfg.wppNumber) {
             let cleanNum = String(cfg.wppNumber).replace(/\D/g, '');
-            if (cleanNum.length > 0 && !cleanNum.startsWith('55') && cleanNum.length <= 11) {
+            if (cleanNum.length >= 10 && cleanNum.length <= 11) {
                 cleanNum = '55' + cleanNum;
             }
             const wppFloat = document.getElementById('floatWppBtn') || document.querySelector('.floating-wpp-btn') || document.querySelector('a[href*="wa.me"]');
             if (wppFloat) {
-                const textMsg = encodeURIComponent("Olá! Quero fazer meu pedido pelo WhatsApp.");
+                const textMsg = encodeURIComponent("Olá! Vim pelo site e queria tirar uma dúvida.");
                 wppFloat.href = `https://wa.me/${cleanNum}?text=${textMsg}`;
                 wppFloat.target = "_blank";
             }
@@ -214,10 +147,6 @@ function initSharedComponents() {
     const wppDiv = document.createElement('div');
     wppDiv.innerHTML = SHARED_COMPONENTS.wppFloat;
     body.appendChild(wppDiv.firstElementChild);
-
-    const mobileSticky = document.createElement('div');
-    mobileSticky.innerHTML = SHARED_COMPONENTS.mobileBar;
-    body.appendChild(mobileSticky.firstElementChild);
 
     const footerDiv = document.createElement('div');
     footerDiv.innerHTML = SHARED_COMPONENTS.footer;
