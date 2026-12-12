@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4.1">
+  <link rel="stylesheet" href="style.css?v=5">
   <script>
     (function() {
       try {
@@ -30,8 +30,18 @@
 
 <body data-page="index">
 
-  <!-- HERO SECTION COMERCIAL -->
-  <section class="ph-hero-section" hidden></section>
+  <section id="profile" aria-labelledby="profileName" hidden>
+    <div class="profile-cover"><img id="profileCover" alt="" hidden></div>
+    <div class="profile-avatar" aria-hidden="true">
+      <span id="profileInitial"></span>
+      <img id="profilePhoto" alt="" hidden>
+    </div>
+    <h1 id="profileName"></h1>
+    <p id="profileSub"></p>
+    <p id="profileBio"></p>
+    <button id="profileToggle" type="button" aria-controls="profileBio" aria-expanded="false" hidden>Ler mais</button>
+    <a href="#catalogSection" class="profile-link">Ver serviços <span aria-hidden="true">↓</span></a>
+  </section>
 
   <!-- CATALOG SECTION -->
   <main class="ph-section-container" id="catalogSection">
@@ -55,11 +65,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="../app-alimentacao/config.js?v=2.0"></script>
   <script src="../app-alimentacao/supabase-client.js?v=2.0"></script>
-  <script src="db-service.js?v=2.0"></script>
-  <script src="dynamic-components.js?v=4.0"></script>
-  <script src="defaults.js?v=2.0"></script>
-  <script src="loja.js?v=4.0"></script>
-  <script src="agenda.js?v=4.1"></script>
+  <script src="db-service.js?v=5"></script>
+  <script src="dynamic-components.js?v=5"></script>
+  <script src="defaults.js?v=5"></script>
+  <script src="loja.js?v=5"></script>
+  <script src="agenda.js?v=4.2"></script>
 </body>
 
 </html>

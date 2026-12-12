@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Entrar · Serviços</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="admin-servicos.css?v=2">
+</head>
+<body>
+  <main class="login">
+    <form id="login">
+      <strong class="brand">✦ Minha agenda</strong>
+      <h1>Entrar no painel</h1>
+      <label>E-mail<input name="email" type="email" autocomplete="username"
+        autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+      <label for="password">Senha</label>
+      <div class="password-field">
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="button" id="togglePassword" aria-label="Mostrar senha" aria-controls="password">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path class="slash" d="M3 3L21 21"/>
+          </svg>
+        </button>
+      </div>
+      <button type="submit" class="primary" disabled>Entrar</button>
+      <p id="notice" role="alert">Verificando acesso…</p>
+    </form>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="../app-alimentacao/config.js"></script>
+  <script src="../app-alimentacao/supabase-client.js"></script>
+  <script src="auth.js?v=3"></script>
+</body>
+</html>
