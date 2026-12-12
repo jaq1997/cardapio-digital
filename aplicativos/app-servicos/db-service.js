@@ -41,7 +41,17 @@ window.DbService = (function () {
   /* -------------------------------------------------------------------------
      BRANDING / IDENTIDADE VISUAL
   ------------------------------------------------------------------------- */
-  async function getBranding() {
+  function imageUrl(value) {
+    if (typeof value !== 'string' || !value.startsWith('https://')) return '';
+    try {
+      const url = new URL(value);
+      return url.hostname && !url.username && !url.password ? url.href : '';
+    } catch {
+      return '';
+    }
+  }
+
+  async function getBranding({ strict = false } = {}) {
     const storeId = getStoreId();
     const cached = _safeGetStorage(STORAGE_KEY_BRANDING);
 
@@ -53,12 +63,18 @@ window.DbService = (function () {
           .eq('store_id', storeId)
           .maybeSingle();
 
+        if (error) throw error;
+        if (strict && !data) return {};
         // Isolamento estrito: NUNCA faz fallback para outra loja
-        if (!error && data) {
+        if (data) {
           const res = {
-            storeName:      data.store_name      || cached?.storeName      || (typeof defaultBranding !== 'undefined' ? defaultBranding.storeName : 'Minha Loja'),
-            storeSub:       data.store_sub       || cached?.storeSub       || '',
-            wppNumber:      data.wpp_number      || cached?.wppNumber      || '',
+            storeName:      data.store_name || '',
+            storeSub:       data.store_sub || '',
+            sobreTitulo:    data.sobre_titulo || '',
+            sobreTexto:     data.sobre_texto || '',
+            sobreFotoUrl:   imageUrl(data.sobre_foto_url),
+            sobreCapaUrl:   imageUrl(data.sobre_capa_url),
+            wppNumber:      data.wpp_number || '',
             frete:          data.frete           !== undefined ? data.frete : (cached?.frete || 5.00),
             primaryColor:   data.primary_color   || cached?.primaryColor   || '#18181B',
             darkColor:      data.dark_color      || cached?.darkColor      || '#09090B',
@@ -68,12 +84,12 @@ window.DbService = (function () {
             searchBgColor:  data.search_bg_color || cached?.searchBgColor  || '#F3F4F6',
             headerBgColor:  data.header_bg_color || cached?.headerBgColor  || '#FFFFFF',
             useDarkMode:    data.use_dark_mode   || cached?.useDarkMode    || false,
-            logoUrl:        data.logo_url        || cached?.logoUrl        || '',
-            bannerDeskUrl:  data.banner_desk_url || cached?.bannerDeskUrl  || '',
-            bannerMobUrl:   data.banner_mob_url  || cached?.bannerMobUrl   || '',
+            logoUrl:        data.logo_url || '',
+            bannerDeskUrl:  data.banner_desk_url || '',
+            bannerMobUrl:   data.banner_mob_url || '',
             coverageCities: data.coverage_cities || cached?.coverageCities || '',
-            storeAddress:   data.store_address   || cached?.storeAddress   || '',
-            storeHours:     data.store_hours     || cached?.storeHours     || '',
+            storeAddress:   data.store_address || '',
+            storeHours:     data.store_hours || '',
             status:         data.status          || 'active',
             storeType:      data.store_type      || 'varejo',
           };
@@ -82,63 +98,43 @@ window.DbService = (function () {
           return res;
         }
       } catch(e) {
+        if (strict) throw e;
         console.warn('[DbService] Erro ao carregar branding do Supabase:', e);
       }
     }
+    if (strict) throw new Error('Loja indisponível');
     return cached || { ...(typeof defaultBranding !== 'undefined' ? defaultBranding : {}) };
   }
 
   async function saveBranding(branding) {
     const storeId = getStoreId();
-    _safeSetStorage(STORAGE_KEY_BRANDING, branding);
-    try {
-      localStorage.setItem('ptd_store_branding', JSON.stringify(branding));
-    } catch(e) {
-      console.warn('[DbService] Quota de localStorage excedida.');
-    }
+    if (!isReady() || !storeId || storeId === 'default') throw new Error('Loja indisponível');
 
-    if (!isReady() || !storeId || storeId === 'default') return;
-
-    const payload = {
-      store_id:         storeId,
-      store_name:       branding.storeName      || '',
-      store_sub:        branding.storeSub       || '',
-      wpp_number:       branding.wppNumber      || '',
-      frete:            branding.frete          !== undefined ? branding.frete : 5.00,
-      primary_color:    branding.primaryColor   || '#18181B',
-      dark_color:       branding.darkColor      || '#09090B',
-      btn_text_color:   branding.btnTextColor   || '#FFFFFF',
-      accent_color:     branding.accentColor    || '#6344F5',
-      badge_bg_color:   branding.badgeBgColor   || '#F1EEFE',
-      search_bg_color:  branding.searchBgColor  || '#F3F4F6',
-      header_bg_color:  branding.headerBgColor  || '#FFFFFF',
-      use_dark_mode:    branding.useDarkMode    || false,
-      logo_url:         branding.logoUrl        || '',
-      banner_desk_url:  branding.bannerDeskUrl  || '',
-      banner_mob_url:   branding.bannerMobUrl   || '',
-      coverage_cities:  branding.coverageCities || '',
-      store_address:    branding.storeAddress   || '',
-      store_hours:      branding.storeHours     || '',
-      status:           branding.status         || 'active',
-      store_type:       branding.storeType      || 'varejo',
-      updated_at:       new Date().toISOString(),
+    // Atualiza somente campos editados. Não sobrescreve as outras configurações da loja.
+    const columns = {
+      storeName: 'store_name', storeSub: 'store_sub', wppNumber: 'wpp_number',
+      sobreTitulo: 'sobre_titulo', sobreTexto: 'sobre_texto',
+      sobreFotoUrl: 'sobre_foto_url', sobreCapaUrl: 'sobre_capa_url',
+      storeAddress: 'store_address', storeHours: 'store_hours',
+      primaryColor: 'primary_color', darkColor: 'dark_color', btnTextColor: 'btn_text_color',
+      accentColor: 'accent_color', badgeBgColor: 'badge_bg_color', searchBgColor: 'search_bg_color',
+      headerBgColor: 'header_bg_color', useDarkMode: 'use_dark_mode',
+      logoUrl: 'logo_url', bannerDeskUrl: 'banner_desk_url', bannerMobUrl: 'banner_mob_url',
+      coverageCities: 'coverage_cities', status: 'status', storeType: 'store_type', frete: 'frete'
     };
-
-    let { error } = await window.db.from('store_branding').upsert(payload, { onConflict: 'store_id' });
-    if (error) {
-      // Fallback defensivo caso colunas novas ainda não existam no schema Supabase
-      const legacyPayload = { ...payload };
-      delete legacyPayload.btn_text_color;
-      delete legacyPayload.accent_color;
-      delete legacyPayload.badge_bg_color;
-      delete legacyPayload.search_bg_color;
-      delete legacyPayload.header_bg_color;
-      delete legacyPayload.use_dark_mode;
-      delete legacyPayload.status;
-      delete legacyPayload.store_type;
-      
-      await window.db.from('store_branding').upsert(legacyPayload, { onConflict: 'store_id' });
+    const payload = { store_id: storeId, updated_at: new Date().toISOString() };
+    for (const [key, column] of Object.entries(columns)) {
+      if (branding[key] === undefined) continue;
+      if (['sobreFotoUrl', 'sobreCapaUrl'].includes(key) && branding[key] && !imageUrl(branding[key])) {
+        throw new Error('Imagem inválida');
+      }
+      payload[column] = branding[key];
     }
+    const { error } = await window.db.from('store_branding').upsert(payload, { onConflict: 'store_id' });
+    if (error) throw error;
+    const saved = { ..._safeGetStorage(STORAGE_KEY_BRANDING), ...branding };
+    _safeSetStorage(STORAGE_KEY_BRANDING, saved);
+    try { localStorage.setItem('ptd_store_branding', JSON.stringify(saved)); } catch {}
   }
 
   /* -------------------------------------------------------------------------
@@ -210,6 +206,7 @@ window.DbService = (function () {
   }
 
   async function upsertProduct(product) {
+    if (product.img_url && !imageUrl(product.img_url)) throw new Error('Imagem inválida');
     const storeId = getStoreId();
     if (!storeId || storeId === 'default') {
       console.warn('[DbService] Impossível salvar produto sem store_id definido.');
@@ -457,6 +454,7 @@ window.DbService = (function () {
   }
 
   return {
+    imageUrl,
     getBranding,
     saveBranding,
     getProducts,

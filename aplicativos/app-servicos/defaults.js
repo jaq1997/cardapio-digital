@@ -164,33 +164,30 @@ const defaultCatalogData = defaultProducts;
   window.showToast = showToast;
   window.showConfirm = showConfirm;
 
-  function compressImageFile(file, maxWidth = 800, quality = 0.8) {
-    return new Promise((resolve) => {
-      if (!file || !file.type.startsWith('image/')) {
-        resolve(null);
-        return;
+  async function compressImageFile(file, maxWidth = 800, quality = 0.8, format) {
+    if (!file?.type.startsWith('image/')) throw new Error('Imagem inválida');
+    const image = new Image();
+    const source = URL.createObjectURL(file);
+    try {
+      image.src = source;
+      await image.decode();
+      const scale = Math.min(1, maxWidth / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const ctx = canvas.getContext('2d');
+      const mime = format || (file.type === 'image/png' ? 'image/png' : 'image/jpeg');
+      if (mime === 'image/jpeg') {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let width = img.width;
-          let height = img.height;
-          if (width > maxWidth) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL('image/jpeg', quality));
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const result = canvas.toDataURL(mime, quality);
+      if (!result.startsWith('data:image/')) throw new Error('Imagem inválida');
+      return result;
+    } finally {
+      URL.revokeObjectURL(source);
+    }
   }
 
   function cleanupBase64Storage() {

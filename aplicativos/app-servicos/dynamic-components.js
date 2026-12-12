@@ -83,7 +83,7 @@ const SHARED_COMPONENTS = {
 };
 
 function applyBrandingToUI() {
-    const savedBranding = localStorage.getItem('ptd_store_branding');
+    const savedBranding = localStorage.getItem('ptd_store_branding_' + window.CURRENT_STORE_ID);
     if (!savedBranding) return;
 
     try {
@@ -94,25 +94,25 @@ function applyBrandingToUI() {
             const textEl = document.getElementById('headerLogoText');
             if (textEl) textEl.textContent = name;
             const drawerTitle = document.getElementById('drawerStoreTitle');
-            if (drawerTitle) drawerTitle.innerText = name.toUpperCase();
+            if (drawerTitle) drawerTitle.textContent = name.toUpperCase();
 
             const footerTitle = document.getElementById('footerStoreTitle');
-            if (footerTitle) footerTitle.innerText = name.toUpperCase();
+            if (footerTitle) footerTitle.textContent = name.toUpperCase();
         }
 
         if (cfg.storeSub) {
             const footerSub = document.getElementById('footerStoreSub');
-            if (footerSub) footerSub.innerText = cfg.storeSub;
+            if (footerSub) footerSub.textContent = cfg.storeSub;
         }
 
         if (cfg.storeAddress) {
             const addrEl = document.getElementById('footerAddressText');
-            if (addrEl) addrEl.innerText = cfg.storeAddress;
+            if (addrEl) addrEl.textContent = cfg.storeAddress;
         }
 
         if (cfg.storeHours) {
             const hoursEl = document.getElementById('footerHoursText');
-            if (hoursEl) hoursEl.innerText = cfg.storeHours;
+            if (hoursEl) hoursEl.textContent = cfg.storeHours;
         }
 
         if (cfg.wppNumber) {

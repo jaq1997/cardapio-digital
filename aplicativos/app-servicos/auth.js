@@ -1,65 +1,96 @@
-const AUTH = {
-  async guardAdmin() {
-    if (!window.SUPABASE_READY || !window.db?.auth) {
-      window.location.replace('../app-alimentacao/admin-login.html');
-      return;
-    }
+// A loja do painel vem exclusivamente da sessão do Supabase.
+const AUTH = (() => {
+  const auth = window.db?.auth;
+  const notice = document.getElementById('notice');
+  const panel = document.getElementById('panel');
+  const form = document.getElementById('login');
+  const submit = form?.querySelector('button[type="submit"]');
+  let owner;
 
-    const { data, error } = await window.db.auth.getSession();
-    const session = data?.session;
-    if (error || !session?.user) {
-      window.location.replace('../app-alimentacao/admin-login.html');
-      return;
-    }
-
-    const storeId = session.user.id;
-    localStorage.setItem('active_store_id', storeId);
-    if (typeof CURRENT_STORE_ID !== 'undefined' && CURRENT_STORE_ID !== storeId) {
-      window.location.reload();
-      return;
-    }
-
-    this._showAdminContent();
-  },
-
-  async login(email, password) {
-    if (!window.SUPABASE_READY || !window.db?.auth) {
-      return { error: { message: 'Supabase nao configurado.' } };
-    }
-
-    const { data, error } = await window.db.auth.signInWithPassword({ email, password });
-    if (!error && data?.user) {
-      localStorage.setItem('active_store_id', data.user.id);
-    }
-    return { data, error };
-  },
-
-  async logout() {
-    if (window.SUPABASE_READY && window.db?.auth) {
-      await window.db.auth.signOut();
-    }
+  function leave() {
+    if (panel) panel.hidden = true;
     localStorage.removeItem('active_store_id');
-    window.location.replace('../app-alimentacao/admin-login.html');
-  },
-
-  async getUser() {
-    if (!window.SUPABASE_READY || !window.db?.auth) return null;
-    const { data } = await window.db.auth.getUser();
-    return data?.user || null;
-  },
-
-  _showAdminContent() {
-    const loader = document.getElementById('authLoader');
-    const content = document.getElementById('adminContent');
-    if (loader) loader.style.display = 'none';
-    if (content) content.style.display = 'block';
+    location.replace('admin-login.html');
   }
-};
 
-if (window.SUPABASE_READY && window.db?.auth) {
-  window.db.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT' && window.location.pathname.includes('admin.html')) {
-      window.location.replace('../app-alimentacao/admin-login.html');
+  async function start() {
+    try {
+      const { data, error } = await auth.getSession();
+      if (error) throw error;
+      owner = data.session?.user.id;
+      if (owner) {
+        localStorage.setItem('active_store_id', owner);
+        if (form) return location.replace('admin.html');
+        notice.textContent = '';
+        const storefront = new URL('index.html', location.href);
+        storefront.searchParams.set('loja', owner);
+        document.getElementById('viewStore').href = storefront.href;
+        panel.hidden = false;
+        return owner;
+      }
+      if (panel) return leave();
+      notice.textContent = '';
+      submit.disabled = false;
+    } catch {
+      notice.textContent = 'Não foi possível verificar seu acesso. Recarregue a página.';
     }
-  });
-}
+  }
+
+  if (form) {
+    const toggle = document.getElementById('togglePassword');
+    const password = form.elements.password;
+    toggle.onclick = () => {
+      const show = password.type === 'password';
+      password.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+    };
+
+    form.onsubmit = async event => {
+      event.preventDefault();
+      submit.disabled = true;
+      notice.classList.remove('login-error');
+      notice.textContent = 'Entrando…';
+      try {
+        const { data, error } = await auth.signInWithPassword({
+          email: form.elements.email.value.trim(), password: form.elements.password.value
+        });
+        if (error || !data?.session) {
+          notice.classList.add('login-error');
+          notice.textContent = error?.status === 429
+            ? 'Muitas tentativas. Aguarde um pouco e tente novamente.'
+            : error?.status === 0 || error?.status >= 500
+              ? 'Confira a conexão e tente novamente.'
+              : 'E-mail ou senha incorretos. Confira e tente de novo.';
+          return;
+        }
+        location.replace('admin.html');
+      } catch {
+        notice.classList.add('login-error');
+        notice.textContent = 'Confira a conexão e tente novamente.';
+      } finally {
+        submit.disabled = false;
+      }
+    };
+    start();
+  } else {
+    auth?.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') leave();
+      else if (owner && session?.user.id && session.user.id !== owner) location.reload();
+    });
+    document.getElementById('logout').onclick = async () => {
+      panel.hidden = true;
+      notice.textContent = 'Saindo…';
+      try {
+        const { error } = await auth.signOut({ scope: 'local' });
+        if (error) throw error;
+        leave();
+      } catch {
+        panel.hidden = false;
+        notice.textContent = 'Não foi possível sair. Verifique a conexão e tente novamente.';
+      }
+    };
+  }
+
+  addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+  return { start };
+})();

@@ -45,6 +45,43 @@ if (document.readyState === 'loading') {
 /* -------------------------------------------------------------------------
    1. BRANDING DINÂMICO
 ------------------------------------------------------------------------- */
+function renderProfile(cfg) {
+  const get = id => document.getElementById(id);
+  const name = cfg.sobreTitulo?.trim() || cfg.storeName?.trim() || 'Minha loja';
+  get('profileName').textContent = name;
+  get('profileInitial').textContent = Array.from(name)[0].toLocaleUpperCase('pt-BR');
+  get('profileSub').textContent = cfg.storeSub || '';
+  for (const [id, value] of [['profileCover', cfg.sobreCapaUrl], ['profilePhoto', cfg.sobreFotoUrl]]) {
+    const image = get(id);
+    const url = DbService.imageUrl(value);
+    image.hidden = true;
+    image.onload = () => { image.hidden = false; };
+    image.onerror = () => { image.hidden = true; };
+    if (url) image.src = url;
+    else image.removeAttribute('src');
+  }
+
+  const bio = get('profileBio');
+  const toggle = get('profileToggle');
+  bio.textContent = cfg.sobreTexto || '';
+  get('profile').hidden = false;
+  function measure() {
+    const expanded = bio.classList.contains('expanded');
+    bio.classList.remove('expanded');
+    toggle.hidden = bio.scrollHeight <= bio.clientHeight + 1;
+    bio.classList.toggle('expanded', expanded && !toggle.hidden);
+    toggle.setAttribute('aria-expanded', String(bio.classList.contains('expanded')));
+    toggle.textContent = bio.classList.contains('expanded') ? 'Ler menos' : 'Ler mais';
+  }
+  toggle.onclick = () => {
+    bio.classList.toggle('expanded');
+    measure();
+  };
+  measure();
+  window.addEventListener('resize', measure);
+  document.fonts?.ready.then(measure);
+}
+
 async function applyDynamicBranding() {
   try {
     let cfg = null;
@@ -74,6 +111,7 @@ async function applyDynamicBranding() {
           floatBtn.target = "_blank";
         }
       }
+      document.getElementById('drawerStoreTitle').textContent = cfg.storeName?.toUpperCase() || 'MINHA LOJA';
       if (cfg.storeName) {
         const logoText = document.getElementById('headerLogoText');
         if (logoText) {
@@ -81,7 +119,7 @@ async function applyDynamicBranding() {
         }
         const footerTitle = document.getElementById('footerStoreTitle') || document.querySelector('.footer-title');
         if (footerTitle) {
-          footerTitle.innerText = cfg.storeName.toUpperCase();
+          footerTitle.textContent = cfg.storeName.toUpperCase();
         }
         document.title = `${cfg.storeName}${cfg.storeSub ? ' — ' + cfg.storeSub : ''}`;
       }
@@ -90,26 +128,11 @@ async function applyDynamicBranding() {
       if (cfg.storeSub) {
         const footerSub = document.getElementById('footerStoreSub');
         if (footerSub) {
-          footerSub.innerText = cfg.storeSub;
+          footerSub.textContent = cfg.storeSub;
         }
       }
 
-      const banner = document.querySelector('.ph-hero-section');
-      const desktop = cfg.bannerDeskUrl?.trim();
-      const mobile = cfg.bannerMobUrl?.trim();
-      if (banner && (desktop || mobile)) {
-        const picture = document.createElement('picture');
-        const source = document.createElement('source');
-        source.media = '(max-width: 768px)';
-        source.srcset = mobile || desktop;
-        const image = new Image();
-        image.alt = '';
-        image.onload = () => { banner.hidden = false; };
-        image.onerror = () => { banner.hidden = true; };
-        picture.append(source, image);
-        banner.replaceChildren(picture);
-        image.src = desktop || mobile;
-      }
+      renderProfile(cfg);
     }
   } catch (e) {
     console.warn('[Loja] Erro ao carregar branding:', e);
@@ -179,38 +202,26 @@ async function loadAndRenderDrawerCategories() {
   // Remove categorias legadas de teste se houver no cache local
   categories = (categories || []).filter(c => c.name && !['Promoções', 'café da manhã', 'Pratos Principais', 'Sobremesas'].includes(c.name));
 
-  const container = document.getElementById('drawerCategoryListContainer') || document.getElementById('drawerCategoriesList');
-  if (container) {
-    let html = `<div style="font-size: 0.75rem; font-weight: 700; color: var(--gold); margin-bottom: 8px; text-transform: uppercase;">SERVIÇOS</div>`;
-    html += `<button class="drawer-cat-item ${activeCategory === 'todos' ? 'active' : ''}" onclick="selectDrawerCategory('todos')">TODOS OS SERVIÇOS</button>`;
-
-    if (categories && categories.length > 0) {
-      const activeCats = categories.filter(c => c.active !== false);
-      activeCats.forEach(cat => {
-        const isAct = (activeCategory === cat.name || activeCategory === cat.id);
-        html += `
-          <button class="drawer-cat-item ${isAct ? 'active' : ''}" onclick="selectDrawerCategory('${cat.name}')">
-            ${cat.name.toUpperCase()}
-          </button>
-        `;
-      });
+  const drawer = document.getElementById('drawerCategoryListContainer') || document.getElementById('drawerCategoriesList');
+  const tabs = document.getElementById('categoriesTabContainer');
+  const options = [{ name: 'TODOS OS SERVIÇOS', id: 'todos' }, ...categories.filter(cat => cat.active !== false)];
+  for (const container of [drawer, tabs]) {
+    if (!container) continue;
+    container.replaceChildren();
+    if (container === drawer) {
+      const heading = document.createElement('div');
+      heading.className = 'drawer-category-heading';
+      heading.textContent = 'SERVIÇOS';
+      container.append(heading);
     }
-
-    container.innerHTML = html;
-  }
-
-  // Renderiza a barra de cards visuais de categorias no topo
-  const topNavContainer = document.getElementById('categoriesTabContainer');
-  if (topNavContainer) {
-    let topHtml = `<button class="ph-cat-card ${activeCategory === 'todos' ? 'active' : ''}" onclick="selectDrawerCategory('todos')">TODOS OS SERVIÇOS</button>`;
-    if (categories && categories.length > 0) {
-      const activeCats = categories.filter(c => c.active !== false);
-      activeCats.forEach(cat => {
-        const isAct = (activeCategory === cat.name || activeCategory === cat.id);
-        topHtml += `<button class="ph-cat-card ${isAct ? 'active' : ''}" onclick="selectDrawerCategory('${cat.name}')">${cat.name.toUpperCase()}</button>`;
-      });
+    for (const cat of options) {
+      const button = document.createElement('button');
+      button.className = container === drawer ? 'drawer-cat-item' : 'ph-cat-card';
+      button.classList.toggle('active', activeCategory === cat.name || activeCategory === cat.id);
+      button.textContent = cat.name.toUpperCase();
+      button.onclick = () => selectDrawerCategory(cat.id === 'todos' ? 'todos' : cat.name);
+      container.append(button);
     }
-    topNavContainer.innerHTML = topHtml;
   }
 }
 
@@ -223,7 +234,7 @@ function selectDrawerCategory(catId) {
   activeCategory = catId;
   const catTitleSpan = document.getElementById('catalogCategoryName');
   if (catTitleSpan) {
-    catTitleSpan.innerText = (catId === 'todos') ? 'TODOS OS SERVIÇOS' : catId.toUpperCase();
+    catTitleSpan.textContent = (catId === 'todos') ? 'TODOS OS SERVIÇOS' : catId.toUpperCase();
   }
   renderCatalog();
   loadAndRenderDrawerCategories();

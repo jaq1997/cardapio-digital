@@ -229,7 +229,6 @@
   let estado = null;
 
   async function carregarGrade() {
-    if (grade) return grade;
     const { data, error } = await window.db.from('store_availability')
       .select('dia_semana,inicio,fim').eq('store_id', storeId());
     if (error) throw error;
