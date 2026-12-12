@@ -2,6 +2,9 @@
   "name": "evolux-catalogo-alimentacao",
   "compatibility_date": "2026-08-01",
   "assets": {
-    "directory": "./"
+    "directory": "./dist-servicos"
+  },
+  "build": {
+    "command": "node aplicativos/app-servicos/build-servicos.cjs"
   }
 }

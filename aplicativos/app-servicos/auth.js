@@ -18,12 +18,19 @@ const AUTH = (() => {
       const { data, error } = await auth.getSession();
       if (error) throw error;
       owner = data.session?.user.id;
+      if (owner && window.STOREFRONT_OWNER && owner !== window.STOREFRONT_OWNER) {
+        await auth.signOut({ scope: 'local' });
+        if (panel) return leave();
+        notice.textContent = 'Esta conta não tem acesso a esta loja.';
+        submit.disabled = false;
+        return;
+      }
       if (owner) {
         localStorage.setItem('active_store_id', owner);
         if (form) return location.replace('admin.html');
         notice.textContent = '';
         const storefront = new URL('index.html', location.href);
-        storefront.searchParams.set('loja', owner);
+        if (!window.STOREFRONT_OWNER) storefront.searchParams.set('loja', owner);
         document.getElementById('viewStore').href = storefront.href;
         panel.hidden = false;
         return owner;
@@ -61,6 +68,12 @@ const AUTH = (() => {
             : error?.status === 0 || error?.status >= 500
               ? 'Confira a conexão e tente novamente.'
               : 'E-mail ou senha incorretos. Confira e tente de novo.';
+          return;
+        }
+        if (window.STOREFRONT_OWNER && data.session.user.id !== window.STOREFRONT_OWNER) {
+          await auth.signOut({ scope: 'local' });
+          notice.classList.add('login-error');
+          notice.textContent = 'Esta conta não tem acesso a esta loja.';
           return;
         }
         location.replace('admin.html');
