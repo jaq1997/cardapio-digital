@@ -1375,6 +1375,12 @@ h1, h2, h3, .ph-logo-text, .ph-section-heading {
 #profileToggle:not([hidden]) + .profile-link { margin-top: 4px; }
 #catalogSection { scroll-margin-top: 96px; }
 @media (min-width: 769px) {
-  .profile-cover { height: clamp(160px, 16vw, 220px); }
+  .profile-cover { height: 128px; }
+  .profile-avatar {
+    width: 148px;
+    height: 148px;
+    margin-top: -74px;
+    font-size: 3.5rem;
+  }
   #profileName, #profileSub { max-width: 720px; margin-inline: auto; }
 }
